@@ -1295,3 +1295,19 @@
 
 /* Connected member modules */
 .module-record-list{display:grid;gap:14px}.module-record-card{padding:20px}.module-record-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.module-record-heading h3{margin:0 0 5px;font-size:16px}.module-record-heading p,.module-record-card>p{margin:0 0 10px;color:var(--text-muted,#68758a)}.module-record-meta{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;color:var(--text-muted,#68758a)}.module-record-meta strong{color:var(--text,#17243a)}.module-record-card small{display:block;color:var(--text-muted,#68758a);margin-top:12px}.text-link{display:inline-flex;align-items:center;gap:6px;margin-top:10px;color:var(--primary,#1769d2);font-weight:600;text-decoration:none}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.form-field{display:grid;gap:7px;font-size:13px;font-weight:600}.form-field input,.form-field select{width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--border,#dce3ed);border-radius:8px;background:var(--surface,#fff);color:inherit}.form-field-full{grid-column:1/-1}.form-actions{display:flex;gap:10px;margin-top:16px}@media(max-width:640px){.form-grid{grid-template-columns:1fr}.form-field-full{grid-column:auto}.module-record-heading{align-items:flex-start}}
+
+/* Secure administrator and staff sign-in forms */
+.admin-login-card { display:flex; flex-direction:column; gap:13px; }
+.admin-login-card label { display:flex; flex-direction:column; gap:7px; color:#41556f; font-size:11px; font-weight:700; }
+.admin-login-card input { width:100%; min-height:43px; border:1px solid #dce5ef; border-radius:8px; padding:0 12px; color:#18314f; background:#fff; font-size:12px; }
+.admin-login-card input:focus { outline:3px solid #0875f91a; border-color:#75b3f8; }
+.admin-login-card .back-link { margin:2px 0 0; color:#0875f9; font-size:11px; text-align:center; }
+.admin-login-card .inline-alert { padding:10px 12px; border-radius:8px; background:#fff4e5; color:#87520a; font-size:11px; line-height:1.5; }
+
+/* Keep public navigation visible without shifting the existing hero artwork. */
+.public-header { position: sticky; top: 0; background: #061a35; }
+.public-header.public-header--light { background: #fff; }
+.public-shell:has(.legal-page) .legal-page { padding-top: 32px; }
+@media (max-width: 768px) {
+  .public-shell:has(.legal-page) .legal-page { padding-top: 24px; }
+}

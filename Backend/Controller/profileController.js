@@ -1,3 +1,4 @@
+import { parseUpload } from "../Middleware/Upload.js";
 import pool from "../Config/Database.js";
 import cloudinary, { isCloudinaryConfigured } from "../Config/Cloudinary.js";
 const shape = (u) => ({
@@ -18,8 +19,7 @@ export async function updateProfile(req,res,next) {
     if (fullName !== undefined && !String(fullName).trim()) return res.status(400).json({message:"Full name cannot be empty."});
     let pictureUrl;
     if (profilePicture) {
-      if (typeof profilePicture !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(profilePicture)) return res.status(400).json({message:"Upload a PNG, JPG or WebP image."});
-      if (profilePicture.length > 5*1024*1024) return res.status(413).json({message:"Profile picture must be 3.5 MB or smaller."});
+      if (!parseUpload(profilePicture, { imagesOnly: true, maxBytes: 2 * 1024 * 1024 })) return res.status(400).json({message:"Choose a JPG, PNG or WebP image of 2 MB or smaller."});
       if (!isCloudinaryConfigured) return res.status(503).json({message:"Profile picture storage is not configured yet."});
       const uploaded=await cloudinary.uploader.upload(profilePicture,{folder:process.env.CLOUDINARY_FOLDER||"lightweb-global/profiles",resource_type:"image",transformation:[{width:800,height:800,crop:"limit"}]});
       pictureUrl=uploaded.secure_url;

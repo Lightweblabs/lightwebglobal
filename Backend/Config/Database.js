@@ -57,9 +57,40 @@ export async function initializeDatabase() {
   await pool.query(`CREATE TABLE IF NOT EXISTS staff (
     id BIGSERIAL PRIMARY KEY, full_name VARCHAR(180) NOT NULL,
     email VARCHAR(254) UNIQUE NOT NULL, password_hash TEXT NOT NULL,
-    role VARCHAR(40) NOT NULL DEFAULT 'Staff',
+    role VARCHAR(40) NOT NULL DEFAULT 'Member Support Officer',
     approved BOOLEAN NOT NULL DEFAULT FALSE, email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    verification_code_hash TEXT, verification_expires_at TIMESTAMPTZ,
+    created_by BIGINT REFERENCES staff(id) ON DELETE SET NULL,
+    approved_by BIGINT REFERENCES staff(id) ON DELETE SET NULL,
+    approved_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  const staffMigrations = [
+    "ALTER TABLE staff ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE",
+    "ALTER TABLE staff ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE",
+    "ALTER TABLE staff ADD COLUMN IF NOT EXISTS verification_code_hash TEXT",
+    "ALTER TABLE staff ADD COLUMN IF NOT EXISTS verification_expires_at TIMESTAMPTZ",
+    "ALTER TABLE staff ADD COLUMN IF NOT EXISTS created_by BIGINT REFERENCES staff(id) ON DELETE SET NULL",
+    "ALTER TABLE staff ADD COLUMN IF NOT EXISTS approved_by BIGINT REFERENCES staff(id) ON DELETE SET NULL",
+    "ALTER TABLE staff ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ",
+    "ALTER TABLE staff ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()"
+  ];
+  for (const sql of staffMigrations) await pool.query(sql);
+  // Expand legacy Admin/Staff roles into the controlled role set used by RBAC.
+  await pool.query("ALTER TABLE staff DROP CONSTRAINT IF EXISTS staff_role_check");
+  await pool.query("ALTER TABLE staff ALTER COLUMN role SET DEFAULT 'Member Support Officer'");
+  await pool.query("UPDATE staff SET role='Member Support Officer' WHERE role='Staff'");
+  await pool.query(`ALTER TABLE staff ADD CONSTRAINT staff_role_check CHECK (role IN ('Super Admin','Admin','Document Officer','Member Support Officer','Investment Officer','QA Officer'))`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS staff_login_challenges (
+    id BIGSERIAL PRIMARY KEY, staff_id BIGINT NOT NULL REFERENCES staff(id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS audit_log (
+    id BIGSERIAL PRIMARY KEY, actor_staff_id BIGINT REFERENCES staff(id) ON DELETE SET NULL,
+    action VARCHAR(100) NOT NULL, entity_type VARCHAR(80) NOT NULL, entity_id VARCHAR(100),
+    details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await pool.query(`CREATE TABLE IF NOT EXISTS notifications (
     id BIGSERIAL PRIMARY KEY, user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
@@ -99,7 +130,12 @@ export async function initializeDatabase() {
     email_notifications BOOLEAN NOT NULL DEFAULT TRUE,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await pool.query("ALTER TABLE posts ADD COLUMN IF NOT EXISTS created_by_staff_id BIGINT REFERENCES staff(id) ON DELETE SET NULL");
+  await pool.query("ALTER TABLE documents ADD COLUMN IF NOT EXISTS reviewed_by_staff_id BIGINT REFERENCES staff(id) ON DELETE SET NULL");
   await pool.query(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'Published'`);
   await pool.query(`ALTER TABLE posts ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`);
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_code_hash TEXT");
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_expires_at TIMESTAMPTZ");
+
 }
 export default pool;

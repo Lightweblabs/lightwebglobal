@@ -484,22 +484,46 @@ export function AuthPage({ mode = "login" }: { mode?: "login" | "forgot" | "rese
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const navigate = useNavigate();
   const title = mode === "login" ? "Welcome back" : mode === "forgot" ? "Reset your password" : "Create a new password";
-  const subtitle = mode === "login" ? "Sign in to continue your Lightweb Global journey." : "Password recovery will be available when the email recovery service is configured.";
+  const subtitle = mode === "login" ? "Sign in to continue your Lightweb Global journey." : mode === "forgot" ? "Enter your registered email to request a reset code." : "Enter your email, reset code and new password.";
   async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setError("");
-    if (mode !== "login") { setError("Password recovery is not configured yet. Please contact support for assistance."); return; }
+    e.preventDefault(); setError(""); setMessage("");
     const data = new FormData(e.currentTarget);
+    const email = String(data.get("email") || "");
     setBusy(true);
     try {
-      const result = await apiRequest<{token:string;user:any}>("/auth/login", { method:"POST", body: JSON.stringify({ email:data.get("email"), password:data.get("password") }) });
-      saveSession(result.token, result.user);
-      navigate("/app/dashboard", { replace:true });
-    } catch (err) { setError(err instanceof Error ? err.message : "Unable to sign in. Please try again."); }
+      if (mode === "forgot") {
+        const result = await apiRequest<{message:string;developmentCode?:string}>("/auth/forgot-password", {method:"POST",body:JSON.stringify({email})});
+        setMessage(result.message + (result.developmentCode ? " Development code: " + result.developmentCode : ""));
+      } else if (mode === "reset") {
+        if (data.get("password") !== data.get("confirmPassword")) throw new Error("Passwords do not match.");
+        const result = await apiRequest<{message:string}>("/auth/reset-password", {method:"POST",body:JSON.stringify({email,code:data.get("code"),password:data.get("password")})});
+        setMessage(result.message);
+      } else {
+        const result = await apiRequest<{token:string;user:any}>("/auth/login", {method:"POST",body:JSON.stringify({email,password:data.get("password")})});
+        saveSession(result.token,result.user); navigate("/app/dashboard",{replace:true});
+      }
+    } catch(err) { setError(err instanceof Error ? err.message : "Please try again."); }
     finally { setBusy(false); }
   }
-  return <div className="auth-page"><div className="auth-art-panel"><BrandLogo/><div className="auth-art-content"><span className="eyebrow eyebrow-light">YOUR JOURNEY CONTINUES</span><h1>Build your future<br/><span>with Lightweb Global.</span></h1><p>Invest. Connect. Grow. Discover a connected experience built around shared opportunity.</p><div className="auth-art-orb"><div className="auth-art-orb-inner"><Globe2 size={48}/></div><div className="auth-art-ring ring-one"/><div className="auth-art-ring ring-two"/></div></div><div className="auth-art-footer">People <span>·</span> Technology <span>·</span> Prosperity</div></div><div className="auth-form-panel"><div className="auth-form-wrap"><div className="auth-mobile-logo"><BrandLogo light={false}/></div><Link to="/" className="back-link"><ChevronLeft size={16}/>Back to website</Link><div className="auth-heading"><span className="auth-heading-icon"><LockKeyhole size={21}/></span><h2>{title}</h2><p>{subtitle}</p></div><form className="form-stack" onSubmit={submit}><label className="field"><span>Email address</span><div className="input-wrap"><Mail size={17}/><input name="email" type="email" required placeholder="you@example.com" autoComplete="email"/></div></label><label className="field"><span>Password</span><div className="input-wrap"><LockKeyhole size={17}/><input name="password" type={showPassword?"text":"password"} required minLength={8} placeholder="Enter your password" autoComplete="current-password"/><button type="button" className="input-action" onClick={()=>setShowPassword(!showPassword)} aria-label={showPassword?"Hide password":"Show password"}>{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>{error && <div className="inline-alert" role="alert">{error}</div>}<div className="auth-form-options"><span/><Link to="/forgot-password">Forgot password?</Link></div><Button type="submit" className="btn-block" disabled={busy}>{busy?"Signing in…":"Sign In"} <ArrowRight size={16}/></Button></form><p className="auth-switch">Don't have an account? <Link to="/register/account-type">Register now</Link></p><p className="auth-legal">By continuing, you acknowledge our <Link to="/terms">Terms of Use</Link> and <Link to="/privacy">Privacy Policy</Link>.</p></div></div></div>;
+  return <div className="auth-page"><div className="auth-art-panel"><BrandLogo/><div className="auth-art-content"><span className="eyebrow eyebrow-light">YOUR JOURNEY CONTINUES</span><h1>Build your future<br/><span>with Lightweb Global.</span></h1><p>Invest. Connect. Grow. Discover a connected experience built around shared opportunity.</p><div className="auth-art-orb"><div className="auth-art-orb-inner"><Globe2 size={48}/></div><div className="auth-art-ring ring-one"/><div className="auth-art-ring ring-two"/></div></div><div className="auth-art-footer">People <span>·</span> Technology <span>·</span> Prosperity</div></div>
+    <div className="auth-form-panel"><div className="auth-form-wrap"><div className="auth-mobile-logo"><BrandLogo light={false}/></div><Link to="/" className="back-link"><ChevronLeft size={16}/>Back to website</Link>
+    <div className="auth-heading"><span className="auth-heading-icon"><LockKeyhole size={21}/></span><h2>{title}</h2><p>{subtitle}</p></div>
+    <form className="form-stack" onSubmit={submit}>
+      <label className="field"><span>Email address</span><div className="input-wrap"><Mail size={17}/><input name="email" type="email" required placeholder="you@example.com" autoComplete="email"/></div></label>
+      {mode === "reset" && <label className="field"><span>Reset code</span><div className="input-wrap"><input name="code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="6-digit code"/></div></label>}
+      {mode !== "forgot" && <label className="field"><span>{mode === "reset" ? "New password" : "Password"}</span><div className="input-wrap"><LockKeyhole size={17}/><input name="password" type={showPassword?"text":"password"} required minLength={8} placeholder="Enter your password" autoComplete={mode === "reset" ? "new-password" : "current-password"}/><button type="button" className="input-action" onClick={()=>setShowPassword(!showPassword)} aria-label={showPassword?"Hide password":"Show password"}>{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>}
+      {mode === "reset" && <label className="field"><span>Confirm password</span><div className="input-wrap"><input name="confirmPassword" type="password" required minLength={8} autoComplete="new-password"/></div></label>}
+      {error && <div className="inline-alert" role="alert">{error}</div>}{message && <div className="inline-alert" role="status">{message}</div>}
+      {mode === "login" && <div className="auth-form-options"><span/><Link to="/forgot-password">Forgot password?</Link></div>}
+      <Button type="submit" className="btn-block" disabled={busy}>{busy?"Please wait…":mode === "login"?"Sign In":mode === "forgot"?"Send reset code":"Reset password"} <ArrowRight size={16}/></Button>
+    </form>
+    {mode === "forgot" && message && <p className="auth-switch"><Link to="/reset-password">Enter reset code</Link></p>}
+    {mode !== "login" && <p className="auth-switch"><Link to="/login">Back to sign in</Link></p>}
+    {mode === "login" && <p className="auth-switch">Don't have an account? <Link to="/register/account-type">Register now</Link></p>}
+    <p className="auth-legal">By continuing, you acknowledge our <Link to="/terms">Terms of Use</Link> and <Link to="/privacy">Privacy Policy</Link>.</p></div></div></div>;
 }
 
 type AccountTypeOption = {

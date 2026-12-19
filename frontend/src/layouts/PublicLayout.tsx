@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Menu,
   X,
@@ -13,9 +13,11 @@ import { navLinks } from "../lib/data";
 
 export default function PublicLayout() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const legal = pathname === "/privacy" || pathname === "/terms";
   return (
     <div className="public-shell">
-      <header className="public-header">
+      <header className={`public-header ${legal ? "public-header--light" : ""}`}>
         <div className="container public-header-inner">
           <BrandLogo />
           <nav className={`public-nav ${open ? "public-nav-open" : ""}`}>

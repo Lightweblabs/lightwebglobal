@@ -52,17 +52,13 @@ export const sidebarItems = [
   { label: "Settings", to: "/app/settings", icon: "Settings" },
 ];
 export const adminItems = [
-  { label: "Overview", to: "/admin", icon: "LayoutDashboard" },
-  { label: "Members", to: "/admin/members", icon: "UsersRound" },
-  { label: "Applications", to: "/admin/applications", icon: "ClipboardCheck" },
-  {
-    label: "Investment Records",
-    to: "/admin/investments",
-    icon: "ChartNoAxesCombined",
-  },
-  { label: "Documents", to: "/admin/documents", icon: "Files" },
-  { label: "Reports", to: "/admin/reports", icon: "ChartColumn" },
-  { label: "Staff & Roles", to: "/admin/staff", icon: "ShieldCheck" },
-  { label: "Audit Log", to: "/admin/audit", icon: "History" },
-  { label: "Settings", to: "/admin/settings", icon: "Settings" },
+  { label: "Overview", to: "/admin", icon: "LayoutDashboard", permission: "dashboard.read" },
+  { label: "Members", to: "/admin/members", icon: "UsersRound", permission: "members.read" },
+  { label: "Applications", to: "/admin/applications", icon: "ClipboardCheck", permission: "applications.read" },
+  { label: "Investment Records", to: "/admin/investments", icon: "ChartNoAxesCombined", permission: "investments.read" },
+  { label: "Documents", to: "/admin/documents", icon: "Files", permission: "documents.read" },
+  { label: "Reports", to: "/admin/reports", icon: "ChartColumn", permission: "reports.read" },
+  { label: "Staff & Roles", to: "/admin/staff", icon: "ShieldCheck", permission: "staff.manage" },
+  { label: "Audit Log", to: "/admin/audit", icon: "History", permission: "audit.read" },
+  { label: "Settings", to: "/admin/settings", icon: "Settings", permission: "settings.manage" },
 ];
