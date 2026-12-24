@@ -115,12 +115,22 @@ export async function forgotPassword(req, res, next) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       return res.status(400).json({message:"Enter a valid email address."});
     const code = generateOTP();
+    const codeHash = hashOTP(code);
     const r = await pool.query(`UPDATE users SET reset_code_hash=$1,reset_expires_at=NOW()+INTERVAL '15 minutes'
-      WHERE email=$2 AND email_verified=TRUE RETURNING full_name`, [hashOTP(code),email]);
+      WHERE email=$2 AND email_verified=TRUE RETURNING full_name`, [codeHash,email]);
     let delivered = true;
     if (r.rowCount) {
-      try { delivered = await sendPasswordResetEmail({email,fullName:r.rows[0].full_name,code}); }
-      catch (error) { console.error("Password reset email delivery failed:", error.message); }
+      try {
+        delivered = await sendPasswordResetEmail({email,fullName:r.rows[0].full_name,code});
+      } catch (error) {
+        console.error("Password reset email delivery failed:", error.message);
+        // A code the user never received must not remain usable.
+        await pool.query(
+          "UPDATE users SET reset_code_hash=NULL, reset_expires_at=NULL WHERE email=$1 AND reset_code_hash=$2",
+          [email, codeHash],
+        );
+        delivered = false;
+      }
     }
     const payload = {message:"If a verified account exists, a reset code will be sent to its email address."};
     if (r.rowCount && !delivered && process.env.NODE_ENV !== "production") payload.developmentCode = code;

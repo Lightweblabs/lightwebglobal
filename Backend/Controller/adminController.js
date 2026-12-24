@@ -102,18 +102,32 @@ export async function adminLogin(req, res, next) {
             "Administrator credentials are incorrect or the account is unavailable.",
         });
     const code = makeCode();
+    const codeHash = hashCode(code);
     await pool.query("DELETE FROM staff_login_challenges WHERE staff_id=$1", [
       admin.id,
     ]);
     await pool.query(
       "INSERT INTO staff_login_challenges(staff_id,code_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '10 minutes')",
-      [admin.id, hashCode(code)],
+      [admin.id, codeHash],
     );
-    const delivered = await sendAdminOtpEmail({
-      email: admin.email,
-      fullName: admin.full_name,
-      code,
-    });
+    let delivered;
+    try {
+      delivered = await sendAdminOtpEmail({
+        email: admin.email,
+        fullName: admin.full_name,
+        code,
+      });
+    } catch (mailError) {
+      // Remove only this request's challenge; do not delete a newer concurrent login challenge.
+      await pool.query(
+        "DELETE FROM staff_login_challenges WHERE staff_id=$1 AND code_hash=$2",
+        [admin.id, codeHash],
+      );
+      throw Object.assign(
+        new Error("We couldn't send your administrator sign-in code. Please try again later."),
+        { status: 503, cause: mailError },
+      );
+    }
     const payload = {
       message: "A sign-in code has been sent to your registered company email.",
       challengeRequired: true,
